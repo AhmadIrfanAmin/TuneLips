@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lipsync-backend"
 version = "0.1.0"
-description = "FastAPI backend for the singing lip-sync platform. CPU-only: no PyTorch, no CUDA."
+description = "FastAPI backend for TuneLips (singing lip-sync). CPU-only: no PyTorch, no CUDA."
 requires-python = ">=3.11"
 dependencies = [
     "lipsync-contracts>=0.1",          # local package: shared/

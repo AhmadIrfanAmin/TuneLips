@@ -1,4 +1,4 @@
-# Colab: MuseTalk GPU worker
+# Colab: TuneLips MuseTalk GPU worker
 
 `01_musetalk_gpu_worker.ipynb` makes a free Colab T4 GPU the lip-sync worker for the app running on your Mac.
 

@@ -1,4 +1,6 @@
-# Singing Lip-Sync Platform
+# TuneLips
+
+*Singing lip-sync: make the person in a video sing your song.*
 
 Upload a video and a song, choose which person should sing, and get back a video where that person's mouth follows the song. It is built for **singing**, not just speech.
 

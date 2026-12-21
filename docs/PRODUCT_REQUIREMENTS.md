@@ -1,6 +1,6 @@
 # Product Requirements
 
-Product: a singing-focused AI lip-sync platform.
+Product: **TuneLips**, a singing-focused AI lip-sync platform.
 Status: Draft v1 (Stage 1). Priority labels: **MVP** = required for the first usable release. **Future** = planned later.
 
 ## 1. Goal
