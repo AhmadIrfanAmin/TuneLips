@@ -89,3 +89,51 @@ def test_models_are_linked_into_the_checkout(tmp_path: Path) -> None:
     setup.link_models(tmp_path / "cache", repo)
     assert (repo / "models").is_symlink()
     assert (repo / "models").resolve() == (tmp_path / "cache" / "models").resolve()
+
+
+def test_unfinished_environment_is_rebuilt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    env = tmp_path / "musetalk-env"
+    (env / "bin").mkdir(parents=True)
+    (env / "leftover.txt").write_text("from a failed run")
+    commands: list[list[str]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> None:
+        commands.append(command)
+        if command[:2] == ["uv", "venv"]:
+            assert not env.exists(), "the old environment must be removed first"
+            (env / "bin").mkdir(parents=True)
+
+    monkeypatch.setattr(setup, "run", fake_run)
+    setup.create_env(env, tmp_path)
+    assert not (env / "leftover.txt").exists()
+    assert (env / ".lipsync-ready").is_file()
+    assert any(c[:2] == ["uv", "venv"] for c in commands)
+
+
+def test_finished_environment_is_reused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    env = tmp_path / "musetalk-env"
+    env.mkdir()
+    (env / ".lipsync-ready").write_text("ok")
+    monkeypatch.setattr(setup, "run", lambda *a, **k: pytest.fail("must not reinstall"))
+    assert setup.create_env(env, tmp_path) == env / "bin" / "python"
+
+
+def test_mmpose_is_installed_without_chumpy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    env = tmp_path / "musetalk-env"
+    commands: list[list[str]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> None:
+        commands.append(command)
+        if command[:2] == ["uv", "venv"]:
+            (env / "bin").mkdir(parents=True)
+
+    monkeypatch.setattr(setup, "run", fake_run)
+    setup.create_env(env, tmp_path)
+    flat = [" ".join(c) for c in commands]
+    mmpose = next(c for c in flat if "mmpose==1.1.0" in c)
+    assert "--no-deps" in mmpose and "mim install" not in mmpose
+    assert not any("chumpy" in c for c in flat)
+    assert (env / "constraints.txt").read_text().strip() == "numpy==1.23.5"
+    assert all("-c" in c for c in flat if "demucs" in c or "xtcocotools" in c)

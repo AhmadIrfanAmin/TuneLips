@@ -22,6 +22,7 @@ Upload `dist/lipsync-worker.zip` to Google Drive as **My Drive/lipsync/lipsync-w
 
 ## Every session
 1. Mac: `make dev`, and in a second terminal `make tunnel`. Copy the `https://….trycloudflare.com` URL. It changes every time you restart the tunnel.
+   *If `make tunnel` fails with "failed to request quick Tunnel … Timeout"* (Cloudflare is slow or blocked on some networks), use `make tunnel-ssh` instead. It uses localhost.run over SSH, needs nothing installed, and gives a `https://….lhr.life` URL.
 2. Colab: open the notebook, set the runtime to **T4 GPU**, and put the tunnel URL in Secrets as `LIPSYNC_BACKEND_URL`. The `LIPSYNC_WORKER_TOKEN` secret stays the same.
 3. Run cells 1–4 (setup), optionally 5 (quick test), then 6 (worker).
 4. In the app, choose **MuseTalk 1.5** and click Generate.
