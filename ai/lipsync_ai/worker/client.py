@@ -21,7 +21,7 @@ from lipsync_contracts.worker_v1 import (
 )
 
 _CHUNK = 1024 * 1024
-_USER_AGENT = "lipsync-gpu-worker/0.1"
+_USER_AGENT = "tunelips-gpu-worker/0.1"
 
 
 def _sha256(path: Path) -> str:

@@ -32,10 +32,20 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+# Bump when the setup steps change, so the Colab log shows which version ran.
+SETUP_REVISION = "2026-12-21b (mmpose without chumpy; unfinished env rebuilt)"
 MUSETALK_REPO = "https://github.com/TMElyralab/MuseTalk.git"
 TORCH = ["torch==2.0.1", "torchvision==0.15.2", "torchaudio==2.0.2"]
 TORCH_INDEX = "https://download.pytorch.org/whl/cu118"
-MMLAB = ["mmengine", "mmcv==2.0.1", "mmdet==3.1.0", "mmpose==1.1.0"]
+MMLAB = ["mmengine", "mmcv==2.0.1", "mmdet==3.1.0"]
+# mmpose 1.1.0 depends on "chumpy", which no longer builds with modern pip (its setup.py
+# uses removed pip internals). MuseTalk only uses mmpose for DWPose keypoints, which do not
+# need chumpy, so mmpose is installed without dependencies and its other requirements
+# (requirements/runtime.txt of mmpose 1.1.0, minus chumpy) are installed explicitly.
+MMPOSE = "mmpose==1.1.0"
+MMPOSE_DEPS = ["json_tricks", "munkres", "xtcocotools>=1.12", "matplotlib", "scipy", "pillow"]
+# Keep MuseTalk's pinned numpy: later installs must not upgrade it.
+NUMPY_PIN = "numpy==1.23.5"
 
 
 @dataclass(frozen=True)
@@ -138,22 +148,34 @@ def create_env(env_dir: Path, repo_dir: Path) -> Path:
     if marker.is_file():
         log("MuseTalk environment already set up")
         return python
+    if env_dir.exists():
+        # Left over from an earlier run that failed part-way: start clean.
+        log("removing an unfinished MuseTalk environment from an earlier run")
+        shutil.rmtree(env_dir)
     run([sys.executable, "-m", "pip", "install", "-q", "uv"])
     run(["uv", "venv", "--seed", "--python", "3.10", str(env_dir)])
     pip = [str(python), "-m", "pip", "install", "-q"]
     run([*pip, *TORCH, "--index-url", TORCH_INDEX])
     run([*pip, "-r", str(repo_dir / "requirements.txt")])
     run([*pip, "-U", "openmim"])
+    constraints = env_dir / "constraints.txt"
+    constraints.write_text(NUMPY_PIN + "\n")
+    pinned = [*pip, "-c", str(constraints)]
     for package in MMLAB:
         run([str(python), "-m", "mim", "install", package])
-    run([*pip, "demucs==4.0.1"])
+    run([*pinned, "--no-deps", MMPOSE])
+    run([*pinned, *MMPOSE_DEPS])
+    run([*pinned, "demucs==4.0.1"])
     run(
         [
             str(python),
             "-c",
-            "import torch, mmcv, mmpose; assert torch.cuda.is_available(); "
+            "import numpy, torch, mmcv, mmpose; "
+            "from mmpose.apis import inference_topdown, init_model; "
+            "assert torch.cuda.is_available(); "
             "print('torch', torch.__version__, 'cuda', torch.version.cuda, "
-            "'mmcv', mmcv.__version__)",
+            "'mmcv', mmcv.__version__, 'mmpose', mmpose.__version__, "
+            "'numpy', numpy.__version__)",
         ]
     )
     marker.write_text("ok")
@@ -256,6 +278,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--musetalk-ref", default=None, help="git commit/tag to pin (optional)")
     args = parser.parse_args(argv)
 
+    log(f"setup revision: {SETUP_REVISION}")
     gpu = check_gpu()
     commit = clone(args.repo_dir, args.musetalk_ref)
     python = create_env(args.env_dir, args.repo_dir)

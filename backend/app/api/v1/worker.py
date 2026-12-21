@@ -54,13 +54,24 @@ def lease(
 
 
 def _request_base_url(request: Request) -> str | None:
-    # Tunnels (cloudflared) terminate HTTPS and forward plain HTTP with X-Forwarded-Proto.
-    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
-    if proto not in ("http", "https"):
-        proto = "https"
+    """Base URL the worker used to reach us, e.g. a tunnel address.
+
+    Tunnels terminate HTTPS and forward plain HTTP. If the tunnel says so
+    (``X-Forwarded-Proto``) we use that. Otherwise any real domain name is assumed to be
+    HTTPS, and only localhost, single-label hosts and IP addresses (a LAN GPU server) keep
+    plain HTTP.
+    """
     host = request.headers.get("host", "")
     if not _VALID_HOST.fullmatch(host):
         return None
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if forwarded in ("http", "https"):
+        proto = forwarded
+    else:
+        name = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+        is_ip = name.replace(".", "").isdigit()
+        local = name == "localhost" or "." not in name or is_ip
+        proto = request.url.scheme if local else "https"
     return f"{proto}://{host}"
 
 

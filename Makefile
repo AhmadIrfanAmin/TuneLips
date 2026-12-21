@@ -6,7 +6,7 @@ BIN    := $(VENV)/bin
 
 .PHONY: help setup setup-python setup-frontend lint format typecheck test cov \
         frontend-check check db-upgrade dev dev-backend dev-worker dev-gpu-worker dev-frontend \
-        models worker-token colab-bundle tunnel schema docker-up docker-down
+        models worker-token colab-bundle tunnel tunnel-ssh schema docker-up docker-down
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -63,6 +63,14 @@ tunnel: ## Public HTTPS URL for this Mac's API, so the Colab worker can reach it
 	@echo "Copy the https://....trycloudflare.com URL printed below into Colab Secrets as LIPSYNC_BACKEND_URL."
 	@echo "Keep this terminal open while the Colab worker runs. Ctrl+C closes the tunnel."
 	cloudflared tunnel --no-autoupdate --url http://localhost:8000
+
+tunnel-ssh: ## Alternative tunnel over SSH (localhost.run, free, nothing to install)
+	@echo "Copy the https://....lhr.life URL printed below into Colab Secrets as LIPSYNC_BACKEND_URL."
+	@echo "Keep this terminal open while the Colab worker runs. Ctrl+C closes the tunnel."
+	@# No keys are sent (PubkeyAuthentication=no). Keepalives stop idle disconnects.
+	ssh -o PubkeyAuthentication=no -o StrictHostKeyChecking=accept-new \
+	    -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes \
+	    -R 80:localhost:8000 nokey@localhost.run
 
 dev-worker: ## Run only the CPU worker
 	cd backend && ../$(BIN)/python -m app.workers.cpu

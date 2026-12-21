@@ -44,7 +44,7 @@ def get_media(
     filename = None
     if payload.get("d"):
         suffix = media.storage_key.rsplit(".", 1)[-1]
-        filename = f"lipsync-{(media.job_id or media.id).hex[:8]}.{suffix}"
+        filename = f"tunelips-{(media.job_id or media.id).hex[:8]}.{suffix}"
     return FileResponse(
         path,
         media_type=media.content_type,

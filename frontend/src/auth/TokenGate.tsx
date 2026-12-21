@@ -56,7 +56,7 @@ export function TokenGate({ apiBaseUrl, children }: TokenGateProps) {
   return (
     <main className="auth">
       <form className="card auth__card" onSubmit={submit}>
-        <h1>Singing Lip-Sync</h1>
+        <h1>TuneLips</h1>
         <p className="muted">
           Enter your access token. It is the <code>LIPSYNC_API_TOKEN</code> value in the project's{" "}
           <code>.env</code> file.

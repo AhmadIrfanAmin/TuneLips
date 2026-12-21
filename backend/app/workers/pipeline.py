@@ -30,7 +30,7 @@ from app.workers.context import PipelineError, TaskContext
 
 logger = get_logger("app.workers.pipeline")
 
-SYNTHETIC_MEDIA_NOTICE = "AI-generated lip-sync video (synthetic media)"
+SYNTHETIC_MEDIA_NOTICE = "AI-generated lip-sync video made with TuneLips (synthetic media)"
 
 
 def _upload_path(ctx: TaskContext, db_media: MediaFile | None, what: str) -> Path:

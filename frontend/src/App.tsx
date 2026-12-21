@@ -24,7 +24,7 @@ function Shell({ client, onSignOut }: { client: ApiClient; onSignOut: () => void
   return (
     <>
       <header className="app-header">
-        <h1>Singing Lip-Sync</h1>
+        <h1>TuneLips</h1>
         <nav className="nav" aria-label="Main">
           {link({ page: "new" }, "New video")}
           {link({ page: "history" }, "History")}

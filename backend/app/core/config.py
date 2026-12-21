@@ -32,7 +32,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Singing Lip-Sync Platform"
+    app_name: str = "TuneLips API"
     environment: Environment = "development"
     log_level: LogLevel = "INFO"
     log_json: bool = True

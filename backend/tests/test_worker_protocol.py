@@ -234,3 +234,18 @@ def test_bad_host_header_falls_back_to_public_url(env: dict[str, Any]) -> None:
         .json()
     )
     assert spec["inputs"][0]["url"].startswith("http://testserver/")
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("abc123.lhr.life", "https://abc123.lhr.life/"),  # tunnel without X-Forwarded-Proto
+        ("192.168.1.20:8000", "http://192.168.1.20:8000/"),  # LAN GPU server
+        ("localhost:8000", "http://localhost:8000/"),
+    ],
+)
+def test_scheme_guess_without_forwarded_proto(
+    env: dict[str, Any], host: str, expected: str
+) -> None:
+    spec = env["client"].post("/api/v1/worker/lease", json=LEASE, headers={"host": host}).json()
+    assert spec["inputs"][0]["url"].startswith(expected)
