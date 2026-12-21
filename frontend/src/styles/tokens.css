@@ -1,0 +1,46 @@
+/* Design tokens: the only place raw colours, sizes and fonts are defined. */
+:root {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #e2e5ea;
+  --color-text: #1b1f24;
+  --color-text-muted: #5b6470;
+  --color-primary: #5b3fd6;
+  --color-primary-contrast: #ffffff;
+  --color-success: #1f8a4c;
+  --color-warning: #b26a00;
+  --color-danger: #c62f3c;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #111317;
+    --color-surface: #1a1d23;
+    --color-border: #2a2f37;
+    --color-text: #e8eaee;
+    --color-text-muted: #9aa3ae;
+    --color-primary: #8f7bff;
+    --color-success: #4cc47f;
+    --color-warning: #e8a33d;
+    --color-danger: #ff6b76;
+  }
+}

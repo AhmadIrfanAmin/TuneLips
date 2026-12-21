@@ -1,0 +1,44 @@
+# Optional: backend + PostgreSQL in Docker, to check behaviour on PostgreSQL.
+# The default local setup (make dev-backend) uses SQLite and needs no Docker.
+#
+#   docker compose --env-file .env -f docker/compose.dev.yml up --build   (or: make docker-up)
+
+name: lipsync
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lipsync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-lipsync}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LIPSYNC_ENVIRONMENT: development
+      LIPSYNC_LOG_JSON: "true"
+      LIPSYNC_API_TOKEN: ${LIPSYNC_API_TOKEN:?set LIPSYNC_API_TOKEN in .env}
+      LIPSYNC_CORS_ORIGINS: '["http://localhost:5173"]'
+      LIPSYNC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lipsync}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lipsync}
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - backend-data:/data
+
+volumes:
+  postgres-data:
+  backend-data:

@@ -1,0 +1,129 @@
+# --- Secrets: never commit ------------------------------------------------
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+.netrc
+id_rsa*
+id_ed25519*
+id_ecdsa*
+service_account*.json
+credentials*.json
+client_secret*.json
+# Claude Code / editor local settings (may contain personal tokens or paths)
+.claude/settings.local.json
+
+# --- Python ---------------------------------------------------------------
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+.ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Local runtime data (database, uploads, outputs, face model) ----------
+var/
+# A database pointed elsewhere by LIPSYNC_DATABASE_URL
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# --- Logs -----------------------------------------------------------------
+*.log
+npm-debug.log*
+
+# --- Frontend -------------------------------------------------------------
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.env.local
+frontend/.env.*.local
+.eslintcache
+*.tsbuildinfo
+
+# --- Media: never commit user or test media -------------------------------
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.webm
+*.avi
+*.mpg
+*.mpeg
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.aiff
+*.aif
+*.wma
+
+# --- Model weights, checkpoints, caches: never commit ---------------------
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+*.h5
+*.tflite
+*.gguf
+*.npy
+*.npz
+# Pickles can execute code when loaded (MuseTalk writes face-coordinate .pkl caches)
+*.pkl
+*.pickle
+checkpoints/*
+!checkpoints/README.md
+!checkpoints/LICENSES.md
+
+# --- MuseTalk, if checked out or tested locally ---------------------------
+/MuseTalk/
+/results/
+
+# --- Datasets: only the README and the rights registry are tracked --------
+datasets/*
+!datasets/README.md
+!datasets/registry.yaml
+
+# --- Archives (worker bundles, downloads) ---------------------------------
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# --- Notebooks ------------------------------------------------------------
+.ipynb_checkpoints/
+
+# --- OS / editors ---------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.history/
+*.swp
+*~

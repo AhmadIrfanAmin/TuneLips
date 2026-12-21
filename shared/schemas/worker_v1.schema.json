@@ -1,0 +1,507 @@
+{
+  "$defs": {
+    "AdapterCapability": {
+      "additionalProperties": false,
+      "description": "An adapter a worker can run, and its requirements.",
+      "properties": {
+        "face_resolution": {
+          "exclusiveMinimum": 0,
+          "title": "Face Resolution",
+          "type": "integer"
+        },
+        "min_vram_gb": {
+          "minimum": 0,
+          "title": "Min Vram Gb",
+          "type": "number"
+        },
+        "name": {
+          "pattern": "^[a-z0-9_]{1,50}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[0-9A-Za-z._-]{1,20}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "min_vram_gb",
+        "face_resolution"
+      ],
+      "title": "AdapterCapability",
+      "type": "object"
+    },
+    "AdapterRef": {
+      "additionalProperties": false,
+      "description": "Identifies a model adapter by name and version, e.g. ``musetalk`` / ``1.5``.",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9_]{1,50}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[0-9A-Za-z._-]{1,20}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "AdapterRef",
+      "type": "object"
+    },
+    "CompleteRequest": {
+      "additionalProperties": false,
+      "description": "Body of ``POST /worker/jobs/{id}/complete``.",
+      "properties": {
+        "metrics": {
+          "$ref": "#/$defs/GenerationMetrics"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/UploadedOutput"
+          },
+          "minItems": 1,
+          "title": "Outputs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outputs",
+        "metrics"
+      ],
+      "title": "CompleteRequest",
+      "type": "object"
+    },
+    "FailRequest": {
+      "additionalProperties": false,
+      "description": "Body of ``POST /worker/jobs/{id}/fail``. ``message`` must not contain secrets or paths.",
+      "properties": {
+        "error_code": {
+          "$ref": "#/$defs/WorkerErrorCode"
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "error_code",
+        "message",
+        "retryable"
+      ],
+      "title": "FailRequest",
+      "type": "object"
+    },
+    "GenerationMetrics": {
+      "additionalProperties": false,
+      "description": "Measurements recorded for reproducibility and benchmarking.",
+      "properties": {
+        "adapter": {
+          "$ref": "#/$defs/AdapterRef"
+        },
+        "elapsed_seconds": {
+          "minimum": 0,
+          "title": "Elapsed Seconds",
+          "type": "number"
+        },
+        "frames": {
+          "minimum": 0,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "gpu_name": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Name"
+        },
+        "peak_vram_mb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Vram Mb"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "adapter",
+        "elapsed_seconds",
+        "frames"
+      ],
+      "title": "GenerationMetrics",
+      "type": "object"
+    },
+    "Heartbeat": {
+      "additionalProperties": false,
+      "description": "Progress report sent while a job runs.",
+      "properties": {
+        "message": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "progress": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Progress",
+          "type": "number"
+        },
+        "stage": {
+          "maxLength": 50,
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "progress",
+        "stage"
+      ],
+      "title": "Heartbeat",
+      "type": "object"
+    },
+    "HeartbeatResponse": {
+      "additionalProperties": false,
+      "description": "Backend reply to a heartbeat. ``cancel=True`` means stop and report ``cancelled``.",
+      "properties": {
+        "cancel": {
+          "title": "Cancel",
+          "type": "boolean"
+        },
+        "lease_expires_at": {
+          "format": "date-time",
+          "title": "Lease Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cancel",
+        "lease_expires_at"
+      ],
+      "title": "HeartbeatResponse",
+      "type": "object"
+    },
+    "InputFile": {
+      "additionalProperties": false,
+      "description": "An input the worker must download, then verify against ``sha256``.",
+      "properties": {
+        "content_type": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Content Type",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/InputRole"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "url": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "url",
+        "sha256",
+        "size_bytes",
+        "content_type"
+      ],
+      "title": "InputFile",
+      "type": "object"
+    },
+    "InputRole": {
+      "description": "What an input file is used for.",
+      "enum": [
+        "face_crop_video",
+        "crop_boxes",
+        "conditioning_audio"
+      ],
+      "title": "InputRole",
+      "type": "string"
+    },
+    "JobSpec": {
+      "additionalProperties": false,
+      "description": "A leased job: everything the worker needs, and nothing about backend internals.",
+      "properties": {
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "contract_version": {
+          "const": "1",
+          "default": "1",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "heartbeat_interval_seconds": {
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Heartbeat Interval Seconds",
+          "type": "integer"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/InputFile"
+          },
+          "minItems": 1,
+          "title": "Inputs",
+          "type": "array"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "lease_expires_at": {
+          "format": "date-time",
+          "title": "Lease Expires At",
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/$defs/AdapterRef"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/OutputTarget"
+          },
+          "minItems": 1,
+          "title": "Outputs",
+          "type": "array"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "seed": {
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "job_id",
+        "attempt",
+        "lease_expires_at",
+        "heartbeat_interval_seconds",
+        "model",
+        "seed",
+        "inputs",
+        "outputs"
+      ],
+      "title": "JobSpec",
+      "type": "object"
+    },
+    "LeaseRequest": {
+      "additionalProperties": false,
+      "description": "Body of ``POST /worker/lease``.",
+      "properties": {
+        "capabilities": {
+          "$ref": "#/$defs/WorkerCapabilities"
+        },
+        "contract_version": {
+          "const": "1",
+          "default": "1",
+          "title": "Contract Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capabilities"
+      ],
+      "title": "LeaseRequest",
+      "type": "object"
+    },
+    "OutputRole": {
+      "description": "What an output file contains.",
+      "enum": [
+        "generated_crop_video"
+      ],
+      "title": "OutputRole",
+      "type": "string"
+    },
+    "OutputTarget": {
+      "additionalProperties": false,
+      "description": "Where the worker must upload an output (HTTP PUT to ``upload_url``).",
+      "properties": {
+        "content_type": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Content Type",
+          "type": "string"
+        },
+        "max_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Max Bytes",
+          "type": "integer"
+        },
+        "role": {
+          "$ref": "#/$defs/OutputRole"
+        },
+        "upload_url": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Upload Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "upload_url",
+        "max_bytes",
+        "content_type"
+      ],
+      "title": "OutputTarget",
+      "type": "object"
+    },
+    "UploadedOutput": {
+      "additionalProperties": false,
+      "description": "Describes an output the worker has uploaded.",
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/OutputRole"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "UploadedOutput",
+      "type": "object"
+    },
+    "WorkerCapabilities": {
+      "additionalProperties": false,
+      "description": "What a worker advertises when asking for work.",
+      "properties": {
+        "adapters": {
+          "items": {
+            "$ref": "#/$defs/AdapterCapability"
+          },
+          "minItems": 1,
+          "title": "Adapters",
+          "type": "array"
+        },
+        "gpu_name": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Name"
+        },
+        "gpu_vram_gb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Vram Gb"
+        },
+        "worker_version": {
+          "maxLength": 50,
+          "minLength": 1,
+          "title": "Worker Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "worker_version",
+        "adapters"
+      ],
+      "title": "WorkerCapabilities",
+      "type": "object"
+    },
+    "WorkerErrorCode": {
+      "description": "Machine-readable reasons a worker reports for a failed job.",
+      "enum": [
+        "gpu_out_of_memory",
+        "model_error",
+        "input_download_failed",
+        "input_invalid",
+        "output_upload_failed",
+        "cancelled",
+        "internal_error"
+      ],
+      "title": "WorkerErrorCode",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lip-sync worker contract v1"
+}
